@@ -1,0 +1,89 @@
+rules_version = '2';
+// There is no server: the browser reads and writes Firestore itself, so these rules are the access control.
+//   users/<email>          which family an account belongs to and what it may see (managed on the Access page)
+//   families/<id>/data/*   that family's data, one document per <section>__<person> (public/shared/cloud-data.js)
+// The page -> section table below repeats SECTIONS in cloud-data.js: change both together.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function superEmails() { return ['owner@example.com']; }
+    function isSuper() { return signedIn() && email() in superEmails(); }
+    function me() { return get(/databases/$(database)/documents/users/$(email())).data; }
+    function isAdminOf(fid) { return signedIn() && me().familyId == fid && me().role == 'admin'; }
+
+    function validUser(u) {
+      return u.keys().hasOnly(['familyId', 'role', 'personId', 'pages', 'allPeople', 'people'])
+        && u.role in ['admin', 'member'] && u.pages is map && u.allPeople is bool && u.people is list;
+    }
+
+    match /users/{userId} {
+      // An admin may also look up an address nobody has yet, to check it before adding it.
+      allow get: if signedIn() && (userId == email() || isSuper()
+        || (resource == null && me().role == 'admin')
+        || (resource != null && isAdminOf(resource.data.familyId)));
+      allow list: if isSuper() || isAdminOf(resource.data.familyId);
+      allow create: if validUser(request.resource.data) && userId == userId.lower()
+        && (isSuper() || (!(userId in superEmails()) && isAdminOf(request.resource.data.familyId)));
+      // An admin cannot move an account between families, or lock themselves out.
+      allow update: if validUser(request.resource.data) && (isSuper()
+        || (!(userId in superEmails()) && isAdminOf(resource.data.familyId) && request.resource.data.familyId == resource.data.familyId
+            && (userId != email() || request.resource.data.role == 'admin')));
+      allow delete: if signedIn() && userId != email()
+        && (isSuper() || (!(userId in superEmails()) && isAdminOf(resource.data.familyId)));
+    }
+
+    match /families/{fid} {
+      allow read: if isSuper() || (signedIn() && me().familyId == fid);
+      allow write: if isSuper();
+
+      match /data/{docId} {
+        function section() { return docId.split('__')[0]; }
+        function who() { return docId.split('__')[1]; }
+        function inFamily() { return signedIn() && me().familyId == fid; }
+        function seesPerson() { return who() == 'family' || me().allPeople == true || who() in me().people; }
+        function has(page, levels) { return me().pages.get(page, 'none') in levels; }
+        function mayRead() {
+          let any = ['view', 'edit'];
+          let s = section();
+          return (s == 'schedule' && (has('week', any) || has('goals', any) || has('recommendations', any) || has('leave', any)))
+            || (s == 'goals' && (has('goals', any) || has('milestones', any) || has('week', any) || has('recommendations', any)))
+            || (s == 'milestones' && (has('milestones', any) || has('week', any) || has('goals', any) || has('recommendations', any)))
+            || (s == 'rules' && has('recommendations', any))
+            || (s == 'leave' && (has('leave', any) || has('week', any) || has('recommendations', any)))
+            || (s == 'fees' && has('fees', any));
+        }
+        function mayWrite() {
+          let edit = ['edit'];
+          let s = section();
+          return (s == 'schedule' && (has('week', edit) || has('leave', edit)))
+            || (s == 'goals' && has('goals', edit))
+            || (s == 'milestones' && (has('milestones', edit) || has('goals', edit)))
+            || (s == 'rules' && has('recommendations', edit))
+            || (s == 'leave' && (has('leave', edit) || has('week', edit)))
+            || (s == 'fees' && has('fees', edit));
+        }
+        function canChange() { return inFamily() && (me().role == 'admin' || (seesPerson() && mayWrite())); }
+
+        allow read: if inFamily() && (me().role == 'admin' || section() == 'shared' || (seesPerson() && mayRead()));
+        // The superadmin creates a new family's first (empty) document, and copies the old data once.
+        allow create: if (isSuper() && (docId == 'shared__family' || !exists(/databases/$(database)/documents/users/$(email()))))
+          || canChange();
+        allow update: if canChange();
+        // The superadmin manages the member names of every family (not their schedules, fees or leave).
+        allow read, update: if isSuper() && docId == 'shared__family';
+
+        // Earlier versions, kept on every save.
+        match /backups/{slot} {
+          allow read: if isAdminOf(fid);
+          allow write: if canChange();
+        }
+      }
+    }
+
+    // The single document used before families existed: kept as a backup, copied once into the first family.
+    match /app/{document=**} {
+      allow read: if isSuper();
+    }
+  }
+}

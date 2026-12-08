@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Family Steward</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="menu-button" id="menuButton" aria-label="Menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <div class="brand">My Family Steward</div>
+  </header>
+  <div class="scrim" id="scrim"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head"><div class="brand">My Family Steward</div><button type="button" class="ghost" id="hideNav" aria-label="Hide the menu" title="Hide the menu">«</button></div>
+    <nav id="nav" aria-label="Pages"></nav>
+    <div class="userbox" id="userbox" hidden><span class="user-email"></span><button type="button" class="ghost">Sign out</button></div>
+  </aside>
+
+  <section class="toolbar" id="toolbar"></section>
+  <main id="view"></main>
+  <footer class="foot"><button type="button" class="linklike" id="backupLink" title="Save a copy of all the data to this device (JSON file)">Download backup</button></footer>
+
+  <!-- Add / edit an event -->
+  <dialog id="eventDialog">
+    <form method="dialog" id="eventForm" novalidate>
+      <h2 id="eventDialogTitle">Event</h2>
+      <p class="dialog-hint" id="eventDialogHint"></p>
+      <label>Title<input name="title" required autocomplete="off"></label>
+      <div class="row">
+        <label>Person<select name="personId"></select></label>
+        <label>Day<select name="day"></select></label>
+      </div>
+      <div class="row">
+        <label>Start<input name="start" type="time" step="300" required></label>
+        <label>End<input name="end" type="time" step="300" required></label>
+      </div>
+      <div class="row">
+        <label>Category<select name="category"></select></label>
+        <label>Type<select name="kind">
+          <option value="class">Class (fixed time)</option>
+          <option value="study">Study / practice (flexible)</option>
+          <option value="routine">Routine</option>
+        </select></label>
+      </div>
+      <label>Goal<select name="goalId"></select></label>
+      <label>Milestone<select name="milestoneId"></select></label>
+      <div class="row" id="activeRow">
+        <label>Active from<input name="activeFrom" type="date"></label>
+        <label>Active to<input name="activeTo" type="date"></label>
+      </div>
+      <label>Note<textarea name="note" rows="2"></textarea></label>
+      <p class="form-error" id="eventError" role="alert"></p>
+      <div class="actions" id="eventActions"></div>
+    </form>
+  </dialog>
+
+  <!-- Choose whether a drag applies to one week or future weeks -->
+  <dialog id="scopeDialog">
+    <form method="dialog">
+      <h2>Apply this change to…</h2>
+      <p class="dialog-hint" id="scopeHint"></p>
+      <div class="actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="all">Future weeks</button>
+        <button value="week" class="primary">This week only</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- A day's note for one week -->
+  <dialog id="noteDialog">
+    <form method="dialog" id="noteForm">
+      <h2 id="noteDialogTitle">Note</h2>
+      <textarea name="text" rows="4" placeholder="e.g. Ask for leave from swimming"></textarea>
+      <div class="actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="save" class="primary">Save note</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Add / edit a milestone -->
+  <dialog id="sortDialog">
+    <form method="dialog" novalidate>
+      <h2 id="sortTitle">Sort</h2>
+      <p class="dialog-hint">Rows are sorted by the first column, then by the second where the first is equal, and so on. Use "Save sort" in the toolbar to keep the result.</p>
+      <div id="sortRows"></div>
+      <div class="actions" id="sortActions"></div>
+    </form>
+  </dialog>
+
+  <dialog id="feeDialog">
+    <form method="dialog" id="feeForm" novalidate>
+      <h2 id="feeDialogTitle">Fee</h2>
+      <div class="row">
+        <label>Name<select name="personId"></select></label>
+        <label>Class<select name="className" required></select></label>
+      </div>
+      <div class="row">
+        <label>Date range<select name="rangeType"></select></label>
+        <label id="feeTermLabel">Term or holiday<select name="termId"></select></label>
+        <label id="feeYearLabel">Year<input name="year" type="number" min="2000" max="2100" step="1"></label>
+      </div>
+      <div class="row" id="feeCustomRow">
+        <label>From<input name="start" type="date"></label>
+        <label>To<input name="end" type="date"></label>
+      </div>
+      <div class="row">
+        <label>Amount<input name="amount" type="number" min="0" step="0.01" required></label>
+        <label>Amount confirmed<select name="amountConfirmed"></select></label>
+        <label>Paid<select name="paid"></select></label>
+      </div>
+      <label>Comment<textarea name="comment" rows="2"></textarea></label>
+      <p class="form-error" id="feeError" role="alert"></p>
+      <div class="actions" id="feeActions"></div>
+    </form>
+  </dialog>
+
+  <dialog id="milestoneDialog">
+    <form method="dialog" id="milestoneForm" novalidate>
+      <h2 id="milestoneDialogTitle">Milestone</h2>
+      <label>Title<input name="title" required autocomplete="off"></label>
+      <div class="row">
+        <label>Person<select name="personId"></select></label>
+        <label>Category<input name="category" autocomplete="off" placeholder="e.g. Performing Art - Dance"></label>
+      </div>
+      <div class="row">
+        <label>Date<input name="date" type="date" required></label>
+        <label>End date (optional)<input name="endDate" type="date"></label>
+      </div>
+      <label>Goal it helps<select name="goalId"></select></label>
+      <label>Note<textarea name="note" rows="2"></textarea></label>
+      <label class="check"><input type="checkbox" name="done"> Done</label>
+      <p class="form-error" id="milestoneError" role="alert"></p>
+      <div class="actions" id="milestoneActions"></div>
+    </form>
+  </dialog>
+
+  <!-- Add / edit a goal -->
+  <dialog id="goalDialog" class="wide">
+    <form method="dialog" id="goalForm" novalidate>
+      <h2 id="goalDialogTitle">Goal</h2>
+      <p class="dialog-hint">A good goal is specific, has a reason, and has a plan for what might get in the way.</p>
+      <label>Goal<input name="title" required autocomplete="off" placeholder="e.g. Play piece 2 from memory without stopping"></label>
+      <div class="row">
+        <label>Person<select name="personId"></select></label>
+        <label>Type<select name="type">
+          <option value="focus">Focus (has a deadline)</option>
+          <option value="ongoing">Ongoing</option>
+        </select></label>
+        <label>Status<select name="status">
+          <option value="active">Active</option>
+          <option value="paused">Paused</option>
+          <option value="done">Done</option>
+        </select></label>
+      </div>
+      <div class="row">
+        <label>Deadline<input name="deadline" type="date"></label>
+        <label>Weekly time target (hours)<input name="targetHours" type="number" min="0" max="80" step="0.5" placeholder="optional"></label>
+      </div>
+      <label>Why it matters<textarea name="why" rows="2" placeholder="What will be the best thing about reaching it?"></textarea></label>
+      <div class="row">
+        <label>Likely obstacle<textarea name="obstacle" rows="2" placeholder="e.g. Tired after dance class"></textarea></label>
+        <label>If–then plan<textarea name="plan" rows="2" placeholder="If I'm tired, then I'll play just the hard bars for 10 minutes."></textarea></label>
+      </div>
+      <fieldset class="match">
+        <legend>Time that counts towards this goal</legend>
+        <div class="cat-picks" id="goalCategories"></div>
+        <label>Or events whose title contains (comma-separated)<input name="keywords" autocomplete="off" placeholder="e.g. Piano, Recital"></label>
+        <label class="check"><input type="checkbox" name="thisWeekOnly"> Only for the week shown</label>
+      </fieldset>
+      <p class="form-error" id="goalError" role="alert"></p>
+      <div class="actions" id="goalActions"></div>
+    </form>
+  </dialog>
+
+  <!-- Add / edit a family rule -->
+  <dialog id="ruleDialog">
+    <form method="dialog" id="ruleForm" novalidate>
+      <h2 id="ruleDialogTitle">Rule</h2>
+      <p class="dialog-hint" id="ruleHint"></p>
+      <textarea name="text" rows="3"></textarea>
+      <p class="form-error" id="ruleError" role="alert"></p>
+      <div class="actions" id="ruleActions"></div>
+    </form>
+  </dialog>
+
+  <!-- Record leave for a class -->
+  <dialog id="leaveDialog">
+    <form method="dialog" id="leaveForm" novalidate>
+      <h2 id="leaveDialogTitle">Leave</h2>
+      <p class="dialog-hint" id="leaveHint"></p>
+      <div class="row">
+        <label>Person<select name="personId"></select></label>
+        <label>Date<input name="date" type="date"></label>
+      </div>
+      <p class="dialog-hint" id="leavePeriod"></p>
+      <label>Class<select name="className"></select></label>
+      <div class="row">
+        <label>Start time<input name="start" type="time"></label>
+        <label>End time<input name="end" type="time"></label>
+      </div>
+      <label>Reason<textarea name="reason" rows="2" placeholder="e.g. Family trip"></textarea></label>
+      <div class="row">
+        <label>Requested by<select name="requestedBy"></select></label>
+        <label>Action<input name="action" list="leaveActionList" autocomplete="off" placeholder="e.g. Make-up class on 28 Oct"></label>
+      </div>
+      <datalist id="leaveActionList">
+        <option value="Make-up class"></option>
+        <option value="Skip"></option>
+        <option value="Watch the recording"></option>
+        <option value="Self-study"></option>
+      </datalist>
+      <label>Comment<textarea name="comment" rows="2" placeholder="Anything else to remember about this leave"></textarea></label>
+      <label>Follow-up<select name="followUp">
+        <option value="">— (nothing to do)</option>
+        <option value="needed">Needed</option>
+        <option value="done">Done</option>
+      </select></label>
+      <label class="check"><input type="checkbox" name="teacherNotified"> Teacher notified</label>
+      <p class="form-error" id="leaveError" role="alert"></p>
+      <div class="actions" id="leaveActions"></div>
+    </form>
+  </dialog>
+
+  <div id="chartTip" role="tooltip"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

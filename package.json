@@ -1,0 +1,26 @@
+{
+  "name": "my-family-steward",
+  "version": "1.0.0",
+  "description": "Family schedule, goals and admin app",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/storage-test.js && node tests/future-weeks-test.js && node tests/browser-bundle-test.js && node tests/permissions-test.js",
+    "build": "node scripts/build-browser.js",
+    "build:hosting": "node scripts/build-hosting.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "private": true
+}

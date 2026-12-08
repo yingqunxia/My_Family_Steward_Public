@@ -1,0 +1,62 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.yarn/
+.yarnrc.yml
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build output
+dist/
+build/
+out/
+coverage/
+.cache/
+.next/
+.nuxt/
+vite/
+tmp/
+temp/
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# IDE / editor files
+.idea/
+*.swp
+*.swo
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test coverage
+coverage/
+lcov.info
+
+# Optional: lockfile entries if you want to ignore them
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+# Local app data and source spreadsheets
+data/
+Human Input/
+
+# Firebase
+.firebase/
+firebase-debug.log*
+public/server-bundle.js
+build/
